@@ -4,12 +4,12 @@ import re
 import requests
 import streamlit as st
 
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL = "openrouter/free"
+OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free"
 
 st.set_page_config(page_title="AI Quiz Generator", page_icon="🧠", layout="centered")
 st.title("AI Quiz Generator")
-st.caption("Generate multiple-choice quizzes on any topic or study text using OpenRouter free models.")
+st.caption("Generate multiple-choice quizzes on any topic or study notes using OpenRouter free models.")
 
 
 def get_api_key() -> str:
@@ -44,7 +44,7 @@ def generate_quiz(
     system_prompt = (
         "You are a precise quiz generator. Return ONLY a raw JSON array—no markdown fences, "
         "no intro or outro text. Each item must be an object with keys: "
-        '"question" (string), "options" (array of exactly 4 strings), '
+        '"question" (string), "options" (array of 4 strings), '
         '"answer_index" (integer 0-3), and "explanation" (short string).'
     )
     user_prompt = (
@@ -66,7 +66,7 @@ def generate_quiz(
         "temperature": 0.4,
     }
 
-    resp = requests.post(OPENROUTER_URL, headers=headers, json=payload, timeout=60)
+    resp = requests.post(OPENROUTER_CHAT_URL, headers=headers, json=payload, timeout=60)
     if resp.status_code != 200:
         raise RuntimeError(f"OpenRouter error ({resp.status_code}): {resp.text}")
 
@@ -87,9 +87,9 @@ with st.sidebar:
         st.success("Using OPENROUTER_API_KEY from environment.")
 
     model = st.text_input(
-        "Free Model ID",
+        "Model ID",
         value=DEFAULT_MODEL,
-        help="Default is openrouter/free; you can also enter any :free model ID from OpenRouter.",
+        help="Must be a text/chat model (not an *-embed-* model). Example: nvidia/nemotron-3.5-lightning:free",
     )
     num_questions = st.slider("Number of questions", min_value=3, max_value=15, value=5)
     difficulty = st.selectbox("Difficulty", ["Easy", "Medium", "Hard"], index=1)
@@ -97,7 +97,7 @@ with st.sidebar:
 source_material = st.text_area(
     "Topic or study notes",
     height=150,
-    placeholder="Example: Three-phase induction motors — slip, synchronous speed, and star-delta starting...",
+    placeholder="Paste your topic or study notes here...",
 )
 
 if st.button("Generate Quiz", type="primary"):
